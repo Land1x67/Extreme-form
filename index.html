@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Заявка на скам — Extreme</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #111418; --hint: #6b7280;
+    --btn: #2481cc; --btn-text: #ffffff; --line: #e3e6ea; --err: #d93025;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17191c; --card: #22252a; --text: #f1f3f5; --hint: #9aa3ad;
+      --btn: #3b9be0; --btn-text: #ffffff; --line: #34383f; --err: #ff6b61;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17191c; --card: #22252a; --text: #f1f3f5; --hint: #9aa3ad;
+    --btn: #3b9be0; --btn-text: #ffffff; --line: #34383f; --err: #ff6b61;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 16px; max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 4px 0 4px; }
+  p.hint { color: var(--hint); margin: 0 0 16px; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input, select { width: 100%; padding: 12px; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; }
+  input:focus, select:focus { outline: 2px solid var(--btn); outline-offset: -1px; }
+  .err { color: var(--err); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+  button { width: 100%; margin-top: 14px; padding: 14px; font: inherit; font-weight: 600;
+    color: var(--btn-text); background: var(--btn); border: 0; border-radius: 12px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .foot { color: var(--hint); font-size: 13px; margin-top: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Extreme</h1>
+
+  <!-- Шаг 1: код доступа -->
+  <div class="card" id="gate">
+    <label for="code">Код доступа</label>
+    <input id="code" name="code" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="gerr"></div>
+    <button id="enter" type="button">Войти</button>
+  </div>
+
+  <!-- Шаг 2: форма -->
+  <div id="form" hidden>
+    <p class="hint">Укажите юзернейм и пруф. Роль и остальные детали выберете в боте.</p>
+    <div class="card">
+      <label for="mode">Что делаем</label>
+      <select id="mode">
+        <option value="report">Заявка на скам</option>
+        <option value="role">Назначить роль (владелец)</option>
+      </select>
+
+      <label for="u">Юзернейм в Telegram</label>
+      <input id="u" name="username" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+      <div id="proofBox">
+        <label for="p">Пруф (ссылка)</label>
+        <input id="p" name="proof" placeholder="https://t.me/…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+      </div>
+
+      <div id="roleBox" hidden>
+        <label for="role">Роль</label>
+        <select id="role">
+          <option value="стажёр">Стажёр</option>
+          <option value="админ">Куратор (админ)</option>
+          <option value="обычный">Снять роль (обычный)</option>
+        </select>
+      </div>
+
+      <div class="err" id="err"></div>
+      <button id="send" type="button">Отправить в бот</button>
+    </div>
+    <p class="foot" id="foot">После отправки откройте чат с ботом: там выбирается роль, заявка уходит куратору.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  var ACCESS_CODE = "ExtremeAdmin";
+
+  var gate = document.getElementById("gate");
+  var codeInput = document.getElementById("code");
+  var gerr = document.getElementById("gerr");
+  var enterBtn = document.getElementById("enter");
+  var formBox = document.getElementById("form");
+
+  var mode = document.getElementById("mode");
+  var u = document.getElementById("u");
+  var p = document.getElementById("p");
+  var proofBox = document.getElementById("proofBox");
+  var roleBox = document.getElementById("roleBox");
+  var role = document.getElementById("role");
+  var err = document.getElementById("err");
+  var btn = document.getElementById("send");
+  var foot = document.getElementById("foot");
+
+  function enter() {
+    if (codeInput.value.trim() === ACCESS_CODE) {
+      gerr.textContent = "";
+      gate.hidden = true;
+      formBox.hidden = false;
+      u.focus();
+    } else {
+      gerr.textContent = "Неверный код.";
+      codeInput.select();
+    }
+  }
+  enterBtn.addEventListener("click", enter);
+  codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") enter(); });
+
+  function setError(text) { err.textContent = text || ""; }
+
+  function normalizeUser(v) { return (v || "").trim().replace(/^@/, ""); }
+  function validUser(v) { return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v); }
+  function normalizeProof(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    return v;
+  }
+  function validProof(v) { return v === "" || (v.length <= 300 && /^https?:\/\/\S+$/i.test(v)); }
+
+  // Переключение режима: заявка или назначение роли
+  mode.addEventListener("change", function () {
+    var isRole = mode.value === "role";
+    proofBox.hidden = isRole;
+    roleBox.hidden = !isRole;
+    btn.textContent = isRole ? "Назначить роль" : "Отправить в бот";
+    foot.hidden = isRole;
+    setError("");
+  });
+
+  btn.addEventListener("click", function () {
+    setError("");
+    if (!tg || !tg.sendData) {
+      setError("Откройте форму из чата с ботом кнопкой «📝 Заявка на скам».");
+      return;
+    }
+
+    var username = normalizeUser(u.value);
+
+    if (mode.value === "role") {
+      if (!validUser(username)) {
+        setError("Юзернейм некорректный: 5+ латинских букв, цифр или _.");
+        u.focus();
+        return;
+      }
+      btn.disabled = true;
+      tg.sendData(JSON.stringify({ action: "role", username: username, role: role.value }));
+      setTimeout(function () { btn.disabled = false; }, 3000);
+      return;
+    }
+
+    var proof = normalizeProof(p.value);
+    if (!validUser(username)) {
+      setError("Юзернейм некорректный: 5+ латинских букв, цифр или _.");
+      u.focus();
+      return;
+    }
+    if (!validProof(proof)) {
+      setError("Ссылка на пруф некорректна.");
+      p.focus();
+      return;
+    }
+    btn.disabled = true;
+    tg.sendData(JSON.stringify({ username: username, proof: proof }));
+    setTimeout(function () { btn.disabled = false; }, 3000);
+  });
+})();
+</script>
+</body>
+</html>
