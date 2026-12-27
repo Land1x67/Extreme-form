@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Extreme — форма</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #f5eddc; --card: #fffaf0; --text: #26211b; --hint: #7a6e5d;
+    --btn: #b3212e; --btn-text: #fff7e6; --line: #dccfb4; --err: #b3212e; --ok: #2f7d4f;
+    --gold: #b8892b; --pine: #1f5a3d; --snow: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1b17; --card: #15271f; --text: #f3ead6; --hint: #98a89b;
+      --btn: #c4303d; --btn-text: #fff7e6; --line: #2c4a3b; --err: #ff7b72; --ok: #6fcf97;
+      --gold: #e3b85c; --pine: #2f7a53; --snow: #ffffff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1b17; --card: #15271f; --text: #f3ead6; --hint: #98a89b;
+    --btn: #c4303d; --btn-text: #fff7e6; --line: #2c4a3b; --err: #ff7b72; --ok: #6fcf97;
+    --gold: #e3b85c; --pine: #2f7a53; --snow: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { position: relative; z-index: 1; padding: 0 16px 24px; max-width: 480px; margin: 0 auto; }
+
+  /* гирлянда */
+  .garland { display: block; width: calc(100% + 32px); margin: 0 -16px; height: 46px; }
+  .garland .wire { fill: none; stroke: var(--line); stroke-width: 2; }
+  .garland .b { animation: glow 2.4s ease-in-out infinite; }
+  .garland .b:nth-child(3n) { animation-delay: .6s; }
+  .garland .b:nth-child(3n+1) { animation-delay: 1.2s; }
+  @keyframes glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+  header { padding: 6px 2px 14px; }
+  h1 { font: 700 30px/1.1 Georgia, "Times New Roman", serif; margin: 0; letter-spacing: .5px; }
+  h1 span { color: var(--gold); }
+  .sub { margin: 4px 0 0; font-size: 13px; color: var(--hint); letter-spacing: .3px; }
+
+  p.hint { color: var(--hint); margin: 0 0 14px; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+    box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px #000; }
+  label.f { display: block; font-size: 12px; font-weight: 700; margin: 14px 0 6px; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--gold); }
+  .card > label.f:first-child { margin-top: 0; }
+  input[type=text], input:not([type]), select, textarea { width: 100%; padding: 12px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
+  .count { color: var(--hint); font-size: 12px; margin-top: 4px; text-align: right; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .roles input { position: absolute; opacity: 0; pointer-events: none; }
+  .roles label { display: block; padding: 12px 8px; text-align: center; font-weight: 600; font-size: 14px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .roles input:checked + label { background: var(--btn); border-color: var(--btn); color: var(--btn-text); }
+  .roles input:checked + label small { color: var(--btn-text); opacity: .85; }
+  .roles small { display: block; font-weight: 400; color: var(--hint); font-size: 11px; margin-top: 2px; }
+  .err { color: var(--err); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+  button { width: 100%; margin-top: 14px; padding: 14px; font: inherit; font-weight: 700; letter-spacing: .3px;
+    color: var(--btn-text); background: var(--btn); border: 0; border-radius: 6px; cursor: pointer;
+    border-bottom: 3px solid rgba(0,0,0,.25); }
+  button:active { transform: translateY(1px); border-bottom-width: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .foot { color: var(--hint); font-size: 13px; margin-top: 14px; }
+  .wish { text-align: center; color: var(--hint); font: italic 14px Georgia, serif; margin: 22px 0 0; }
+  [hidden] { display: none !important; }
+
+  /* снег */
+  #snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  #snow i { position: absolute; top: -10px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--snow); opacity: .7; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translate3d(var(--dx, 20px), 105vh, 0); } }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) #snow i { background: #cfd8dc; } }
+  @media (prefers-reduced-motion: reduce) { #snow { display: none; } .garland .b { animation: none; } }
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<main>
+  <svg class="garland" viewBox="0 0 480 46" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="M0 6 Q80 28 160 6 Q240 28 320 6 Q400 28 480 6"/><g class="b"><rect x="23.7" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="26.7" cy="24.1" rx="5" ry="7" fill="#d6303d"/></g><g class="b"><rect x="77.0" y="16.0" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="80.0" cy="29.0" rx="5" ry="7" fill="#e3b85c"/></g><g class="b"><rect x="130.3" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="133.3" cy="24.1" rx="5" ry="7" fill="#2f9e62"/></g><g class="b"><rect x="183.7" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="186.7" cy="24.1" rx="5" ry="7" fill="#e3b85c"/></g><g class="b"><rect x="237.0" y="16.0" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="240.0" cy="29.0" rx="5" ry="7" fill="#d6303d"/></g><g class="b"><rect x="290.3" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="293.3" cy="24.1" rx="5" ry="7" fill="#2f9e62"/></g><g class="b"><rect x="343.7" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="346.7" cy="24.1" rx="5" ry="7" fill="#e3b85c"/></g><g class="b"><rect x="397.0" y="16.0" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="400.0" cy="29.0" rx="5" ry="7" fill="#d6303d"/></g><g class="b"><rect x="450.3" y="11.1" width="6" height="6" rx="1" fill="#6b6b6b"/><ellipse cx="453.3" cy="24.1" rx="5" ry="7" fill="#2f9e62"/></g></svg>
+  <header>
+    <h1>Extreme<span>.</span></h1>
+    <p class="sub">Антискам база · С наступающим 2027!</p>
+  </header>
+
+  <!-- Шаг 1: код доступа -->
+  <div class="card" id="gate">
+    <label class="f" for="code">Код доступа</label>
+    <input id="code" name="code" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="gerr"></div>
+    <button id="enter" type="button">Войти</button>
+  </div>
+
+  <!-- Шаг 2: форма -->
+  <div id="form" hidden>
+    <p class="hint" id="hint"></p>
+    <div class="card">
+      <label class="f" for="mode">Что делаем</label>
+      <select id="mode">
+        <option value="report">Заявка на скам</option>
+        <option value="check">Проверить аккаунт</option>
+        <option value="mine">Мои заявки</option>
+        <option value="role" hidden disabled>Назначить роль (владелец)</option>
+      </select>
+
+      <div id="userBox">
+        <label class="f" for="u">Юзернейм или Telegram ID</label>
+        <input id="u" name="username" placeholder="@username или 123456789" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <div id="reportBox">
+        <label class="f">Роль в базе</label>
+        <div class="roles" id="roles">
+          <input type="radio" name="wanted" id="r_sc" value="sc"><label for="r_sc">🚨 Скам<small>обман, кидок</small></label>
+          <input type="radio" name="wanted" id="r_su" value="su"><label for="r_su">⚠️ Возможно скам<small>есть подозрения</small></label>
+          <input type="radio" name="wanted" id="r_ro" value="ro"><label for="r_ro">🐓 Петух<small>нарушает правила</small></label>
+          <input type="radio" name="wanted" id="r_sh" value="sh"><label for="r_sh">☠️ Сом. услуги<small>подозрительные услуги</small></label>
+        </div>
+
+        <label class="f" for="reason">Что случилось</label>
+        <textarea id="reason" maxlength="300" placeholder="Коротко: что произошло, сумма, дата"></textarea>
+        <div class="count"><span id="cnt">0</span>/300</div>
+
+        <label class="f" for="p">Пруф (ссылка)</label>
+        <input id="p" name="proof" placeholder="https://t.me/…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+      </div>
+
+      <div id="roleBox" hidden>
+        <label class="f" for="role">Роль</label>
+        <select id="role">
+          <option value="стажёр">Стажёр</option>
+          <option value="админ">Куратор (админ)</option>
+          <option value="обычный">Снять роль (обычный)</option>
+        </select>
+      </div>
+
+      <div class="err" id="err"></div>
+      <button id="send" type="button">Отправить в бот</button>
+    </div>
+    <p class="foot" id="foot"></p>
+  </div>
+  <p class="wish">Чистой торговли и честных сделок в новом году</p>
+</main>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // Два пароля: гостевой открывает заявку, проверку и «Мои заявки»; админский — ещё и назначение ролей.
+  // Это только вход в форму: настоящие права проверяет бот по Telegram ID.
+  var GUEST_CODE = "ExtremeGuest";
+  var ADMIN_CODE = "ExtremeAdmin";
+  var isAdmin = false;
+
+  // снег: 26 снежинок, на слабых телефонах и при «уменьши анимацию» отключается
+  (function () {
+    var box = document.getElementById("snow");
+    if (!box || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement("i"), size = 3 + Math.random() * 4;
+      s.style.left = Math.random() * 100 + "%";
+      s.style.width = s.style.height = size + "px";
+      s.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+      s.style.animationDuration = (9 + Math.random() * 10).toFixed(1) + "s";
+      s.style.animationDelay = (-Math.random() * 15).toFixed(1) + "s";
+      s.style.setProperty("--dx", (Math.random() * 60 - 30).toFixed(0) + "px");
+      box.appendChild(s);
+    }
+  })();
+
+  function $(id) { return document.getElementById(id); }
+  var codeInput = $("code"), gerr = $("gerr"), enterBtn = $("enter"), gate = $("gate"), formBox = $("form");
+  var mode = $("mode"), u = $("u"), p = $("p"), reason = $("reason"), cnt = $("cnt");
+  var userBox = $("userBox"), reportBox = $("reportBox"), roleBox = $("roleBox"), role = $("role");
+  var err = $("err"), btn = $("send"), foot = $("foot"), hint = $("hint");
+
+  // Лёгкая память между открытиями формы (не критично, если недоступна)
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  var MODES = {
+    report: {
+      btn: "Отправить в бот",
+      hint: "Укажите аккаунт, выберите роль, опишите случай и добавьте пруф. Заявка сразу уйдёт куратору.",
+      foot: "После отправки откройте чат с ботом: там придёт номер заявки и ответ куратора."
+    },
+    check: {
+      btn: "Проверить",
+      hint: "Проверка аккаунта по базе: бот пришлёт карточку.",
+      foot: "Карточка придёт в чат с ботом."
+    },
+    mine: {
+      btn: "Показать мои заявки",
+      hint: "Последние 5 ваших заявок и их статус.",
+      foot: "Список придёт в чат с ботом."
+    },
+    role: {
+      btn: "Назначить роль",
+      hint: "Назначение роли доступно только владельцу.",
+      foot: ""
+    }
+  };
+
+  function setError(text) { err.textContent = text || ""; }
+
+  function applyMode() {
+    var m = mode.value, c = MODES[m];
+    userBox.hidden = (m === "mine");
+    reportBox.hidden = (m !== "report");
+    roleBox.hidden = (m !== "role");
+    btn.textContent = c.btn;
+    hint.textContent = c.hint;
+    foot.textContent = c.foot;
+    foot.hidden = !c.foot;
+    setError("");
+    store("mode", m);
+  }
+
+  function enter() {
+    var typed = codeInput.value.trim();
+    if (typed === GUEST_CODE || typed === ADMIN_CODE) {
+      isAdmin = (typed === ADMIN_CODE);
+      var roleOpt = mode.querySelector('option[value="role"]');
+      if (roleOpt) roleOpt.hidden = roleOpt.disabled = !isAdmin;
+      gerr.textContent = "";
+      gate.hidden = true;
+      formBox.hidden = false;
+      var saved = load("mode");
+      if (saved && MODES[saved] && (saved !== "role" || isAdmin)) mode.value = saved;
+      var wanted = load("wanted");
+      if (wanted && $("r_" + wanted)) $("r_" + wanted).checked = true;
+      applyMode();
+      if (!userBox.hidden) u.focus();
+    } else {
+      gerr.textContent = "Неверный код.";
+      codeInput.select();
+    }
+  }
+  enterBtn.addEventListener("click", enter);
+  codeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") enter(); });
+
+  function normalizeUser(v) { return (v || "").trim().replace(/^@/, ""); }
+  function validUser(v) { return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v) || /^\d{5,15}$/.test(v); }
+  function normalizeProof(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    return v;
+  }
+  function validProof(v) { return v === "" || (v.length <= 300 && /^https?:\/\/\S+$/i.test(v)); }
+
+  mode.addEventListener("change", applyMode);
+  reason.addEventListener("input", function () { cnt.textContent = reason.value.length; });
+
+  function send(obj) {
+    btn.disabled = true;
+    tg.sendData(JSON.stringify(obj));
+    setTimeout(function () { btn.disabled = false; }, 3000);
+  }
+
+  btn.addEventListener("click", function () {
+    setError("");
+    if (!tg || !tg.sendData) {
+      setError("Откройте форму из чата с ботом кнопкой «📝 Заявка на скам».");
+      return;
+    }
+    var m = mode.value;
+
+    if (m === "mine") { send({ action: "mine" }); return; }
+
+    var username = normalizeUser(u.value);
+    if (!validUser(username)) {
+      setError("Нужен юзернейм (5+ латинских букв, цифр или _) либо Telegram ID.");
+      u.focus();
+      return;
+    }
+
+    if (m === "check") { send({ action: "check", username: username }); return; }
+    if (m === "role") { send({ action: "role", username: username, role: role.value }); return; }
+
+    // Заявка на скам
+    var picked = document.querySelector('input[name="wanted"]:checked');
+    if (!picked) { setError("Выберите роль."); return; }
+    var text = reason.value.trim();
+    if (text.length < 3) { setError("Опишите, что случилось (от 3 символов)."); reason.focus(); return; }
+    var proof = normalizeProof(p.value);
+    if (!validProof(proof)) { setError("Ссылка на пруф некорректна."); p.focus(); return; }
+    store("wanted", picked.value);
+    send({ username: username, role: picked.value, reason: text, proof: proof });
+  });
+})();
+</script>
+</body>
+</html>
